@@ -79,6 +79,8 @@ test('ignora la lectura inicial tardía después de un evento de conectividad', 
   emit(false);
   resolveStatus(true);
   await Promise.resolve();
+  assert.deepEqual(snapshots, [{ connected: false, initial: true, recovered: false }]);
+
   emit(true);
 
   assert.deepEqual(snapshots, [
