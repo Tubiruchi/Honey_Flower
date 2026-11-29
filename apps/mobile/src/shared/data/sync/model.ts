@@ -8,6 +8,8 @@ export interface SyncOperationPayload {
   local_revision: number;
   command: LocalCommand;
   committed_at: number;
+  /** Local cycle openings up to the commit; absent for legacy operations. */
+  cycle_starts?: number[];
   before?: unknown;
   after?: unknown;
   event_revision?: number;

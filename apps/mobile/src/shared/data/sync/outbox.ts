@@ -14,12 +14,17 @@ interface OutboxRow {
   attempts: number;
 }
 
-function payload(receipt: OperationReceipt, localRevision: number): SyncOperationPayload {
+function payload(receipt: OperationReceipt, snapshot: LocalSnapshot): SyncOperationPayload {
   return {
     version: 1,
-    local_revision: localRevision,
+    local_revision: snapshot.revision,
     command: structuredClone(receipt.command),
     committed_at: receipt.committedAt,
+    ...(receipt.command.type === 'start'
+      ? {}
+      : {
+          cycle_starts: snapshot.state.cycleStarts.filter((start) => start <= receipt.committedAt),
+        }),
     ...(receipt.before === undefined ? {} : { before: structuredClone(receipt.before) }),
     ...(receipt.after === undefined ? {} : { after: structuredClone(receipt.after) }),
     ...(receipt.eventRevision === undefined ? {} : { event_revision: receipt.eventRevision }),
@@ -78,7 +83,7 @@ export async function queueSnapshotOperations(
 
   for (const receipt of snapshot.operations) {
     if (delivered.has(receipt.command.id)) continue;
-    const operationPayload = payload(receipt, snapshot.revision);
+    const operationPayload = payload(receipt, snapshot);
     const payloadJson = JSON.stringify(operationPayload);
     const existing = queued.get(receipt.command.id);
     if (existing) {
@@ -87,7 +92,11 @@ export async function queueSnapshotOperations(
         existing.operation_type !== receipt.command.type ||
         existing.client_created_at !== receipt.command.createdAt ||
         commandFingerprint({ ...existingPayload, local_revision: 0 }) !==
-          commandFingerprint({ ...operationPayload, local_revision: 0 })
+          commandFingerprint({
+            ...operationPayload,
+            cycle_starts: existingPayload.cycle_starts,
+            local_revision: 0,
+          })
       )
         throw new Error('Un identificador de operación ya pertenece a otro cambio local.');
       continue;
