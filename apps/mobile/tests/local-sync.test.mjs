@@ -59,25 +59,25 @@ async function database() {
   return connection;
 }
 
-async function repository(storage) {
+async function repository(storage, now = () => startedAt) {
   let sequence = 0;
   const result = new LocalRepository({
     storage,
-    clock: { now: () => startedAt },
+    clock: { now },
     id: () => `sync-${++sequence}`,
   });
   await result.initialize();
   return result;
 }
 
-async function startedAccount(connection, syncEnabled = true) {
+async function startedAccount(connection, syncEnabled = true, now = () => startedAt) {
   const prepared = await prepareSqliteSnapshotStorage(
     connection,
     memoryStorage(),
     () => 500,
     syncEnabled,
   );
-  const local = await repository(prepared.storage);
+  const local = await repository(prepared.storage, now);
   const result = await local.execute(local.prepare({ type: 'start', draft }));
   assert.equal(result.status, 'confirmed');
   return { local, prepared };
@@ -242,6 +242,61 @@ test('una cuenta agrega la operación a la cola en la misma escritura SQLite', a
     (await connection.query('SELECT count(*) AS total FROM hf_sync_outbox;'))[0].total,
     1,
   );
+});
+
+test('la outbox conserva el inicio del ciclo local al registrar horas después sin conexión', async (t) => {
+  const connection = await database();
+  t.after(() => connection.close());
+  let now = startedAt;
+  const { local, prepared } = await startedAccount(connection, true, () => now);
+  now += 10 * 86_400_000;
+  const cycleStart = now;
+  await local.reload();
+  now += 2 * 3_600_000;
+  await local.reload();
+  const result = await local.execute(
+    local.prepare({
+      type: 'record',
+      kind: 'water',
+      amount: 250,
+      verification: {
+        version: 1,
+        captureId: 'offline-cycle-photo',
+        capturedAt: now,
+        source: 'android',
+        assessment: 'uncertain',
+      },
+    }),
+  );
+  assert.equal(result.status, 'confirmed');
+  const [row] = await connection.query(
+    "SELECT payload_json FROM hf_sync_outbox WHERE operation_type = 'record';",
+  );
+  const queued = JSON.parse(row.payload_json);
+  assert.deepEqual(queued.cycle_starts, [startedAt, cycleStart]);
+  assert.equal(queued.command.dayStart, cycleStart);
+  assert.equal(queued.committed_at, now);
+
+  now += 9 * 86_400_000;
+  await local.reload();
+  const snapshot = await prepared.storage.getItem(LOCAL_SNAPSHOT_KEY);
+  await prepared.storage.setItem(LOCAL_SNAPSHOT_KEY, snapshot);
+  const [again] = await connection.query(
+    "SELECT payload_json FROM hf_sync_outbox WHERE operation_type = 'record';",
+  );
+  assert.equal(again.payload_json, row.payload_json);
+
+  // A request already queued by an older app must retain its original identity.
+  delete queued.cycle_starts;
+  const legacyJson = JSON.stringify(queued);
+  await connection.run("UPDATE hf_sync_outbox SET payload_json = ? WHERE operation_type = 'record';", [
+    legacyJson,
+  ]);
+  await prepared.storage.setItem(LOCAL_SNAPSHOT_KEY, snapshot);
+  const [legacy] = await connection.query(
+    "SELECT payload_json FROM hf_sync_outbox WHERE operation_type = 'record';",
+  );
+  assert.equal(legacy.payload_json, legacyJson);
 });
 
 test('el modo invitado conserva sus cambios únicamente en el dispositivo', async (t) => {
