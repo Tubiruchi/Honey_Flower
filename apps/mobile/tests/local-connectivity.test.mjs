@@ -58,6 +58,36 @@ test('observa el estado inicial y una sola recuperación aunque el dispositivo r
   assert.equal(fake.removalCount(), 1);
 });
 
+test('ignora la lectura inicial tardía después de un evento de conectividad', async () => {
+  let resolveStatus;
+  let emit;
+  const snapshots = [];
+  const stop = watchConnectivity(
+    {
+      getStatus: () =>
+        new Promise((resolve) => {
+          resolveStatus = resolve;
+        }),
+      async addListener(listener) {
+        emit = listener;
+        return { async remove() {} };
+      },
+    },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  emit(false);
+  resolveStatus(true);
+  await Promise.resolve();
+  emit(true);
+
+  assert.deepEqual(snapshots, [
+    { connected: false, initial: true, recovered: false },
+    { connected: true, initial: false, recovered: true },
+  ]);
+  await stop();
+});
+
 test('deja de publicar cambios después de desmontarse', async () => {
   const fake = fakeConnectivity(true);
   const snapshots = [];

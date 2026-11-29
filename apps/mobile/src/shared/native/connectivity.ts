@@ -70,10 +70,19 @@ export function watchConnectivity(
     previous = connected;
     listener({ connected, initial, recovered });
   };
-  const handle = connectivity.addListener(publish).catch(() => null);
+  let receivedEvent = false;
+  const handle = connectivity
+    .addListener((connected) => {
+      receivedEvent = true;
+      publish(connected);
+    })
+    .catch(() => null);
   void connectivity
     .getStatus()
-    .then(publish)
+    .then((connected) => {
+      // A delayed initial read must not overwrite a more recent network event.
+      if (!receivedEvent) publish(connected);
+    })
     .catch(() => undefined);
   return async () => {
     active = false;

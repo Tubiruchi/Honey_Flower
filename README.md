@@ -204,8 +204,8 @@ postman/HoneyFlower-Avance3.postman_collection.json
 ```
 
 Incluye autenticación, validación de RLS, operaciones `GET`, `POST`, `PUT` y `DELETE` sobre una
-instalación temporal, consulta de recibos y descarga del snapshot canónico. La última petición elimina
-la instalación creada durante la prueba.
+instalación temporal, consulta de recibos y descarga del snapshot canónico. La petición `DELETE`
+elimina la instalación temporal y el `GET` siguiente confirma su limpieza.
 
 Después de importarla en Postman, completar estas variables de la colección:
 
@@ -221,6 +221,20 @@ Validar la estructura de la colección sin realizar peticiones externas:
 ```sh
 npm run test:postman
 ```
+
+### Validación de la fase 3
+
+1. Importar la colección en Postman y usar una cuenta de prueba con correo confirmado.
+2. Completar las variables de conexión de forma local, sin publicar credenciales ni tokens.
+3. Ejecutar las diez peticiones en orden con Collection Runner; comprobar sus aserciones.
+4. Guardar una captura del resumen, ocultando tokens, contraseñas e identificadores personales.
+5. En Android, iniciar sesión, registrar un hábito en modo avión y reiniciar la app sin conexión.
+6. Comprobar que el registro persiste, reconectar y verificar que aparece una sola vez en Supabase.
+7. Guardar capturas del estado local, pendiente y sincronizado; documentar dispositivo, versión y fecha.
+
+La validación estructural con `npm run test:postman` y las pruebas automatizadas no sustituyen
+la ejecución de la colección contra Supabase ni la prueba física de Android. No registrar
+resultados como aprobados hasta contar con evidencia de su ejecución.
 
 ## Pruebas y calidad
 
