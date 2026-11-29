@@ -289,9 +289,10 @@ test('la outbox conserva el inicio del ciclo local al registrar horas después s
   // A request already queued by an older app must retain its original identity.
   delete queued.cycle_starts;
   const legacyJson = JSON.stringify(queued);
-  await connection.run("UPDATE hf_sync_outbox SET payload_json = ? WHERE operation_type = 'record';", [
-    legacyJson,
-  ]);
+  await connection.run(
+    "UPDATE hf_sync_outbox SET payload_json = ? WHERE operation_type = 'record';",
+    [legacyJson],
+  );
   await prepared.storage.setItem(LOCAL_SNAPSHOT_KEY, snapshot);
   const [legacy] = await connection.query(
     "SELECT payload_json FROM hf_sync_outbox WHERE operation_type = 'record';",

@@ -18,19 +18,19 @@ Se encontraron una operación de inicio aplicada y dos registros en conflicto `d
 
 ## Archivos
 
-| Archivo | Propósito |
-| --- | --- |
-| `apps/mobile/src/shared/data/sync/model.ts` | Contrato aditivo. |
-| `apps/mobile/src/shared/data/sync/outbox.ts` | Historial local e identidad de operaciones encoladas. |
-| `apps/mobile/tests/local-sync.test.mjs` | Regresión de ciclo nuevo y compatibilidad con cola anterior. |
-| `supabase/migrations/20261129194613_align_offline_cycle_history.sql` | Validación de ciclos y regresión transaccional. |
-| `supabase/tests/offline_cycle_history.sql` | Caso repetible con fixtures revertidos. |
+| Archivo                                                              | Propósito                                                    |
+| -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `apps/mobile/src/shared/data/sync/model.ts`                          | Contrato aditivo.                                            |
+| `apps/mobile/src/shared/data/sync/outbox.ts`                         | Historial local e identidad de operaciones encoladas.        |
+| `apps/mobile/tests/local-sync.test.mjs`                              | Regresión de ciclo nuevo y compatibilidad con cola anterior. |
+| `supabase/migrations/20261129194613_align_offline_cycle_history.sql` | Validación de ciclos y regresión transaccional.              |
+| `supabase/tests/offline_cycle_history.sql`                           | Caso repetible con fixtures revertidos.                      |
 
 ## Verificación
 
 - Primer intento de migración: falló la inicialización de fechas del caso de prueba por desbordamiento de enteros de 32 bits. Corregido usando bigint.
 - Migración aplicada en Supabase: `20261129194613`. Su regresión crea un usuario sintético, comprueba dos aperturas sucesivas, un hábito confirmado horas después, su proyección en el ciclo correcto y el rechazo de un historial divergente. Todos los fixtures se revierten; un error de aserción impide aplicar la migración.
-- TypeScript/SQLite, Storybook y compilación: verificar el resultado de GitHub Actions del commit de corrección. No se declaran aprobados sin evidencia.
+- Primera ejecución de CI del commit de corrección: TypeScript y ESLint aprobados; Prettier detectó formato incorrecto en dos archivos. Se ajusta el formato sin cambiar la lógica. La suite y compilación deberán verificarse en la siguiente ejecución.
 - Pendientes: Postman HTTP y prueba Android física, incluyendo desconexión prolongada y recuperación de conexión. No se han recuperado ni reenviado los dos recibos históricos en conflicto. Se conservan como auditoría. Una APK anterior no genera el nuevo campo.
 - La prueba SQL no sustituye una prueba de extremo a extremo ni de varios dispositivos físicos.
 
