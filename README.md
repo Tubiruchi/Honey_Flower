@@ -187,6 +187,8 @@ El esquema remoto está versionado en `supabase/migrations` y debe aplicarse en 
    operaciones, checkpoints y dispositivos.
 2. `process_sync_operations`: valida la outbox y actualiza la proyección canónica en una transacción.
 3. `pull_sync_snapshot`: expone una lectura autenticada y limitada por RLS para reconstruir SQLite.
+4. `align_offline_cycle_history`: valida las aperturas locales de ciclos al sincronizar después de
+   una ausencia, sin modificar operaciones históricas.
 
 Las tablas públicas tienen RLS habilitado. Las proyecciones canónicas son de solo lectura para la app;
 el cliente puede insertar operaciones pendientes y administrar únicamente el cursor de sus propias
@@ -226,7 +228,8 @@ npm run test:postman
 
 1. Importar la colección en Postman y usar una cuenta de prueba con correo confirmado.
 2. Completar las variables de conexión de forma local, sin publicar credenciales ni tokens.
-3. Ejecutar las diez peticiones en orden con Collection Runner; comprobar sus aserciones.
+3. Ejecutar las diez peticiones en orden con Collection Runner o individualmente con Send;
+   comprobar sus aserciones.
 4. Guardar una captura del resumen, ocultando tokens, contraseñas e identificadores personales.
 5. En Android, iniciar sesión, registrar un hábito en modo avión y reiniciar la app sin conexión.
 6. Comprobar que el registro persiste, reconectar y verificar que aparece una sola vez en Supabase.
@@ -235,6 +238,23 @@ npm run test:postman
 La validación estructural con `npm run test:postman` y las pruebas automatizadas no sustituyen
 la ejecución de la colección contra Supabase ni la prueba física de Android. No registrar
 resultados como aprobados hasta contar con evidencia de su ejecución.
+
+### Resultados del cierre técnico (29 de noviembre de 2026)
+
+- [Evidencias, matriz de requisitos y guion de demostración](docs/fase-3/cierre-avance3.md).
+- [Reporte de corrección de ciclos](docs/fase-3/reporte-sincronizacion-offline.md).
+- [CI del código validado](https://github.com/Tubiruchi/Honey_Flower/actions/runs/46303778205):
+  215 pruebas de Node y 439 de Storybook aprobadas; compilaciones correctas.
+- APK de depuración instalada en Android físico; 500 ml registrados sin red, conservados tras
+  cerrar y reabrir la app, y sincronizados al reconectar sin duplicados.
+- Las diez peticiones HTTP de Postman devolvieron los cuerpos esperados. Se ejecutaron de forma
+  individual; no se conserva un resumen de Runner ni se verificaron visualmente todas las aserciones.
+- La transición de ciclos tras ausencia prolongada está cubierta por regresiones locales y SQL;
+  su reproducción física y la prueba multidispositivo permanecen pendientes.
+
+El tag original `v0.8.0-avance3` identifica la entrega histórica; las correcciones y evidencias
+posteriores están en el historial de integración. El cierre se documenta con su fecha real, no con
+la fecha límite de la actividad.
 
 ## Pruebas y calidad
 

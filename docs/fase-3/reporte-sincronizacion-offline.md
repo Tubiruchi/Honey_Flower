@@ -30,8 +30,9 @@ Se encontraron una operación de inicio aplicada y dos registros en conflicto `d
 
 - Primer intento de migración: falló la inicialización de fechas del caso de prueba por desbordamiento de enteros de 32 bits. Corregido usando bigint.
 - Migración aplicada en Supabase: `20261129194613`. Su regresión crea un usuario sintético, comprueba dos aperturas sucesivas, un hábito confirmado horas después, su proyección en el ciclo correcto y el rechazo de un historial divergente. Todos los fixtures se revierten; un error de aserción impide aplicar la migración.
-- Primera ejecución de CI del commit de corrección: TypeScript y ESLint aprobados; Prettier detectó formato incorrecto en dos archivos. Se ajusta el formato sin cambiar la lógica. La suite y compilación deberán verificarse en la siguiente ejecución.
-- Pendientes: Postman HTTP y prueba Android física, incluyendo desconexión prolongada y recuperación de conexión. No se han recuperado ni reenviado los dos recibos históricos en conflicto. Se conservan como auditoría. Una APK anterior no genera el nuevo campo.
+- Primera ejecución de CI del commit de corrección: TypeScript y ESLint aprobados; Prettier detectó formato incorrecto en dos archivos. Se ajusta el formato sin cambiar la lógica. La siguiente ejecución, [CI 46303778205](https://github.com/Tubiruchi/Honey_Flower/actions/runs/46303778205), aprobó 215 pruebas de Node, 439 de Storybook y ambas compilaciones.
+- El 29 de noviembre se comprobó en Android físico la persistencia de 500 ml sin red y la sincronización al reconectar, además de la recepción de `cycle_starts`. Las diez peticiones Postman devolvieron los cuerpos esperados. Véase [cierre y evidencias](cierre-avance3.md).
+- Pendientes: transición después de ausencia prolongada en Android físico, reconciliación multidispositivo y evidencia de todas las aserciones de Postman. No se han recuperado ni reenviado los dos recibos históricos en conflicto. Se conservan como auditoría. Una APK anterior no genera el nuevo campo.
 - La prueba SQL no sustituye una prueba de extremo a extremo ni de varios dispositivos físicos.
 
 ## Aceptación manual
