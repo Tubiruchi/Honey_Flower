@@ -226,14 +226,22 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
         }}
       />
       {view.photo && (
-        <div className="water-background">
+        <div
+          className={
+            view.photo.mirroredPreview
+              ? 'water-background water-background--mirrored'
+              : 'water-background'
+          }
+        >
           <CameraPhoto src={view.photo.url} />
         </div>
       )}
       {view.session?.stream && (
         <video
           ref={video}
-          className="water-video"
+          className={
+            view.session.mirroredPreview ? 'water-video water-video--mirrored' : 'water-video'
+          }
           playsInline
           muted
           autoPlay

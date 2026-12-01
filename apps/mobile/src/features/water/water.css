@@ -38,7 +38,15 @@
   width: 100%;
   height: 100%;
   z-index: -2;
-  object-fit: cover;
+  /* Never crop the live camera. Cropping with cover looked like digital zoom. */
+  object-fit: contain;
+  background: #211a31;
+}
+.water-video--mirrored {
+  transform: scaleX(-1);
+}
+.water-background--mirrored .hf-camera-photo img {
+  transform: scaleX(-1);
 }
 .water-background .hf-camera-photo {
   width: 100%;
@@ -48,7 +56,7 @@
 .water-background .hf-camera-photo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .water-screen--photo::before {
   content: '';

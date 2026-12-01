@@ -3,17 +3,22 @@ import type { Photo } from '@capacitor/camera';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { isOwnedCameraFile } from './waterCameraFiles.ts';
 import { cameraError, WaterCameraError } from './waterCameraErrors.ts';
+import { shouldMirrorWaterPreview } from './waterCameraPresentation.ts';
 
 export interface CapturedWaterPhoto {
   id: string;
   url: string;
   capturedAt: number;
   source: 'web' | 'android';
+  /** Presentation only; original pixels are preserved for model inference. */
+  mirroredPreview?: boolean;
   dispose: () => Promise<void>;
 }
 export interface WaterCameraSession {
   source: 'web' | 'android';
   stream?: MediaStream;
+  /** Mirror the front-facing selfie preview without modifying captured pixels. */
+  mirroredPreview?: boolean;
   capture: (captureId: string, video?: HTMLVideoElement | null) => Promise<CapturedWaterPhoto>;
   stop: () => void;
 }
@@ -96,8 +101,9 @@ function inlineWaterCamera(source: 'web' | 'android'): WaterCamera {
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: 'user' },
+            // Prefer a natural 4:3 sensor frame; do not request a tall crop.
             width: { ideal: 1280 },
-            height: { ideal: 1920 },
+            height: { ideal: 960 },
           },
           audio: false,
         });
@@ -112,10 +118,16 @@ function inlineWaterCamera(source: 'web' | 'android'): WaterCamera {
         if (denied) throw cameraError({ name: 'NotAllowedError', message: '' });
         throw cameraError(error);
       }
+      // Front-facing camera frames feel reversed without a selfie-style preview.
+      // The camera can ignore the ideal facing mode; use the reported selection.
+      const mirroredPreview = shouldMirrorWaterPreview(
+        stream.getVideoTracks()[0]?.getSettings?.().facingMode,
+      );
       let stopped = false;
       return {
         source,
         stream,
+        mirroredPreview,
         stop: () => {
           if (stopped) return;
           stopped = true;
@@ -160,6 +172,7 @@ function inlineWaterCamera(source: 'web' | 'android'): WaterCamera {
             url,
             capturedAt: Date.now(),
             source,
+            mirroredPreview,
             dispose: async () => {
               if (!released) {
                 URL.revokeObjectURL(url);
