@@ -267,8 +267,7 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
       </header>
       {preview && (
         <p className="water-preview-notice hf-type-caption" role="note">
-          Temporal · Solo para revisar el diseño. No guarda registros. Se retirará al conectar la
-          versión final.
+          Prueba temporal · No guarda fotos ni registros de hábitos.
         </p>
       )}
       {view.phase === 'saved' ? (

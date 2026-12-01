@@ -1,0 +1,40 @@
+name: Format camera experiment
+
+on:
+  push:
+    branches: [experiment/mobilenet-drinking-camera]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Apply repository style
+        run: |
+          npm exec -- prettier --write \
+            apps/mobile/src/features/water/analysis.ts \
+            apps/mobile/src/features/water/mobileNetDrinking.ts \
+            apps/mobile/src/features/water/WaterScreen.tsx \
+            apps/mobile/src/features/water/waterScene.ts \
+            apps/mobile/src/features/water/waterCameraCopy.ts \
+            apps/mobile/src/features/water/water.css \
+            apps/mobile/tests/local-water-scene.test.mjs
+      - name: Commit formatting to the experiment only
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apps/mobile/src/features/water apps/mobile/tests/local-water-scene.test.mjs
+            git commit -m "style(camera): format liquid classification and feedback"
+            git push origin HEAD:experiment/mobilenet-drinking-camera
+          fi

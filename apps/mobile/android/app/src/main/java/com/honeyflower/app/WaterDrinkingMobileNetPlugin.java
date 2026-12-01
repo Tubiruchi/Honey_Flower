@@ -82,11 +82,12 @@ public class WaterDrinkingMobileNetPlugin extends Plugin {
                     // Indices follow mobilenet_doble.json; never swap them.
                     double[] action = softmax(result, "accion_logits", 2);
                     double[] liquids = softmax(result, "liquidos_logits", 4);
+                    com.getcapacitor.JSArray liquidsArray = new com.getcapacitor.JSArray();
+                    for (double probability : liquids) liquidsArray.put(probability);
                     call.resolve(new JSObject()
                         .put("yes", action[0])
                         .put("no", action[1])
-                        .put("liquids", new com.getcapacitor.JSArray(
-                            java.util.Arrays.asList(liquids[0], liquids[1], liquids[2], liquids[3])))
+                        .put("liquids", liquidsArray)
                         .put("model", VERSION));
                 }
             } catch (Exception error) {
