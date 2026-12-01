@@ -35,7 +35,24 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-      - name: Note
+      - name: Verify optional ONNX binary
+        id: model
+        shell: bash
         run: |
-          echo "This CI compiles the bridge but does not bundle the user model asset."
-          echo "Install the verified ONNX model with scripts/install-drinking-model.mjs for device inference."
+          path=apps/mobile/android/app/src/main/assets/mobilenet_doble.onnx
+          if [ -f "$path" ]; then
+            test "$(stat -c %s "$path")" -eq 8899272
+            echo "95e785a98b7278206808a5f180bb549d9c40abdaeaf7e61b838ab7a87f545d27  $path" | sha256sum --check
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "ONNX missing: bridge can compile, but no real model inference APK will be published."
+          fi
+      - name: Upload test APK only when the real ONNX model is included
+        if: steps.model.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: honeyflower-mobilenet-test-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
