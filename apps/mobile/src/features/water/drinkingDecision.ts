@@ -14,7 +14,8 @@ export function decideDrinking(yes: number, no: number): DrinkingDecision {
     yes > 1 ||
     no > 1 ||
     Math.abs(yes + no - 1) > 0.02
-  ) return 'uncertain';
+  )
+    return 'uncertain';
 
   const confidence = Math.max(yes, no);
   if (confidence < DRINKING_CONFIDENCE_THRESHOLD || Math.abs(yes - no) < DRINKING_MARGIN_THRESHOLD)

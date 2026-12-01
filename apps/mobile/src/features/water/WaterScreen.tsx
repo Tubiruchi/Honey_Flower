@@ -310,7 +310,10 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
             </section>
           ) : capture ? (
             <section className="water-capture">
-              <PlantPrompt face={face} message="Encuadra a una persona mientras bebe agua; el gesto y el recipiente deben verse." />
+              <PlantPrompt
+                face={face}
+                message="Encuadra a una persona mientras bebe agua; el gesto y el recipiente deben verse."
+              />
               <div className="water-focus">
                 <CameraFocus />
                 {view.session?.stream && readyStream !== view.session.stream && (

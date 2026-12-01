@@ -4,9 +4,17 @@ import { personalWaterReview } from './analysis.ts';
 import type { WaterAnalyzer, WaterAnalysis } from './analysis.ts';
 import { decideDrinking, DRINKING_ANALYZER_ID } from './drinkingDecision.ts';
 
-interface DrinkingNativeInput { imageBase64: string }
-interface DrinkingNativeResult { yes: number; no: number; model: string }
-interface DrinkingNativePlugin { analyze(options: DrinkingNativeInput): Promise<DrinkingNativeResult> }
+interface DrinkingNativeInput {
+  imageBase64: string;
+}
+interface DrinkingNativeResult {
+  yes: number;
+  no: number;
+  model: string;
+}
+interface DrinkingNativePlugin {
+  analyze(options: DrinkingNativeInput): Promise<DrinkingNativeResult>;
+}
 
 const mobileNet = registerPlugin<DrinkingNativePlugin>('WaterDrinkingMobileNet');
 
@@ -20,7 +28,8 @@ export async function prepareDrinkingInput(photo: CapturedWaterPhoto): Promise<s
   image.decoding = 'async';
   image.src = photo.url;
   await image.decode();
-  const width = image.naturalWidth, height = image.naturalHeight;
+  const width = image.naturalWidth,
+    height = image.naturalHeight;
   if (!width || !height) throw new Error('La foto está vacía.');
   const scale = Math.min(1, 224 / Math.max(width, height));
   const resizedWidth = Math.max(1, Math.round(width * scale));
