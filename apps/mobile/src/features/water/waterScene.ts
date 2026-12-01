@@ -31,11 +31,13 @@ export function classifyLiquid(probabilities: readonly number[]): LiquidClass {
   const ranking = probabilities
     .map((value, index) => ({ value, index }))
     .sort((a, b) => b.value - a.value);
-  if (
-    ranking[0].value < LIQUID_THRESHOLD ||
-    ranking[0].value - ranking[1].value < LIQUID_MARGIN
+  const best = ranking[0];
+  const next = ranking[1];
+  if (!best || !next ||
+    best.value < LIQUID_THRESHOLD ||
+    best.value - next.value < LIQUID_MARGIN
   ) return 'uncertain';
-  return classes[ranking[0].index];
+  return classes[best.index] ?? 'uncertain';
 }
 
 /** Do not infer that someone drank water from a glass that merely appears in a photo. */
