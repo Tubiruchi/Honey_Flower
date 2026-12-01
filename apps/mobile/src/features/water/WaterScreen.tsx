@@ -310,7 +310,7 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
             </section>
           ) : capture ? (
             <section className="water-capture">
-              <PlantPrompt face={face} message="Encuadra tu vaso o botella de agua." />
+              <PlantPrompt face={face} message="Encuadra a una persona mientras bebe agua; el gesto y el recipiente deben verse." />
               <div className="water-focus">
                 <CameraFocus />
                 {view.session?.stream && readyStream !== view.session.stream && (
@@ -333,7 +333,7 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
                 message={
                   view.phase === 'expired'
                     ? 'El día de planta cambió.'
-                    : 'Una foto antes de registrar tu agua.'
+                    : 'Una foto de la acción de beber antes del registro.'
                 }
               />
               <h2 className="hf-type-heading-lg">
@@ -349,7 +349,7 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
                           ? 'Vuelve a tomar la foto'
                           : view.phase === 'error'
                             ? 'No pudimos continuar'
-                            : 'Fotografía tu agua'}
+                            : 'Fotografía a una persona bebiendo'}
               </h2>
               <p role="status">
                 {view.phase === 'expired'
@@ -357,7 +357,7 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
                   : view.message ||
                     (preview
                       ? 'Abre la cámara para revisar el encuadre y cómo queda tu foto en la pantalla de confirmación. La cantidad es solo de prueba.'
-                      : 'Hay un día cerrado con agua pendiente. Toma una foto de tu vaso o botella y confirma la cantidad que bebiste. La foto no mide el volumen ni prueba el consumo.')}
+                      : 'Hay un día cerrado con agua pendiente. Toma una foto donde se vea a una persona bebiendo y confirma los mL. El modelo evalúa la apariencia de la acción, pero no demuestra que hayas bebido.')}
               </p>
               {view.attempt && (
                 <p className="hf-type-label-md">Cantidad del intento: {view.attempt.amount} mL</p>

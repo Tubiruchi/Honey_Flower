@@ -3,7 +3,7 @@ name: Frontend y Storybook
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, experiment/mobilenet-drinking-camera]
   workflow_dispatch:
 
 permissions:

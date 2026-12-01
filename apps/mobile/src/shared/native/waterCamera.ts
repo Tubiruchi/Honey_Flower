@@ -95,7 +95,7 @@ function inlineWaterCamera(source: 'web' | 'android'): WaterCamera {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: 'environment' },
+            facingMode: { ideal: 'user' },
             width: { ideal: 1280 },
             height: { ideal: 1920 },
           },

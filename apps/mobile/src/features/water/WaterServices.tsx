@@ -2,14 +2,14 @@ import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { deviceWaterCamera } from '../../shared/native/waterCamera';
 import type { WaterCamera } from '../../shared/native/waterCamera';
-import { personalWaterReview } from './analysis';
+import { mobileNetDrinkingAnalyzer } from './mobileNetDrinking';
 import type { WaterAnalyzer } from './analysis';
-const defaults = { camera: deviceWaterCamera(), analyzer: personalWaterReview };
+const defaults = { camera: deviceWaterCamera(), analyzer: mobileNetDrinkingAnalyzer };
 const WaterServices = createContext(defaults);
 /** Isolated previews inject ports; the application always uses its device camera. */
 export function WaterServicesProvider({
   camera,
-  analyzer = personalWaterReview,
+  analyzer = mobileNetDrinkingAnalyzer,
   children,
 }: {
   camera: WaterCamera;
