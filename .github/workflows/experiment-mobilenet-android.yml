@@ -22,7 +22,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
+      # GitHub ubuntu-latest already provides an Android SDK; the external setup
+      # action currently requests a removed 'tools' package and fails early.
       - name: Dependencies and frontend compilation
         run: |
           npm ci
