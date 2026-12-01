@@ -10,6 +10,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OnnxTensor;
 import ai.onnxruntime.OnnxValue;
 import ai.onnxruntime.OrtEnvironment;
@@ -101,7 +102,7 @@ public class WaterDrinkingMobileNetPlugin extends Plugin {
 
     /** Validate each ONNX output before turning logits into bounded softmax scores. */
     private static double[] softmax(OrtSession.Result result, String key, int count)
-            throws IOException {
+            throws IOException, OrtException {
         Optional<OnnxValue> output = result.get(key);
         if (!output.isPresent() || !(output.get() instanceof OnnxTensor)) {
             throw new IOException("Falta salida del modelo");
