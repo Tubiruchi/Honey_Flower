@@ -27,16 +27,15 @@ export function classifyLiquid(probabilities: readonly number[]): LiquidClass {
     probabilities.length !== 4 ||
     probabilities.some((value) => !Number.isFinite(value) || value < 0 || value > 1) ||
     Math.abs(probabilities.reduce((sum, value) => sum + value, 0) - 1) > 0.02
-  ) return 'uncertain';
+  )
+    return 'uncertain';
   const ranking = probabilities
     .map((value, index) => ({ value, index }))
     .sort((a, b) => b.value - a.value);
   const best = ranking[0];
   const next = ranking[1];
-  if (!best || !next ||
-    best.value < LIQUID_THRESHOLD ||
-    best.value - next.value < LIQUID_MARGIN
-  ) return 'uncertain';
+  if (!best || !next || best.value < LIQUID_THRESHOLD || best.value - next.value < LIQUID_MARGIN)
+    return 'uncertain';
   return classes[best.index] ?? 'uncertain';
 }
 
@@ -53,8 +52,7 @@ export function classifyWaterScene(
     if (liquid === 'water') return { status: 'approved', scene: 'drinking-water' };
     if (liquid === 'unseen') return { status: 'approved', scene: 'drinking-unseen' };
     if (liquid === 'other') return { status: 'uncertain', scene: 'drinking-other' };
-    if (liquid === 'no-container')
-      return { status: 'uncertain', scene: 'drinking-no-container' };
+    if (liquid === 'no-container') return { status: 'uncertain', scene: 'drinking-no-container' };
     return { status: 'uncertain', scene: 'drinking-unseen' };
   }
   if (action === 'rejected') {

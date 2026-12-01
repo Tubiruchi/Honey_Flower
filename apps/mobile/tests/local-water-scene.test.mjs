@@ -63,5 +63,8 @@ test('los globos cambian por tono y planta sin alterar el resultado del modelo',
   assert.notEqual(gentle, intense);
   assert.notEqual(intense, cactus);
   assert.match(gentle, /vaso/i);
-  assert.match(cameraPhotoComment({ status: 'uncertain', message: 'Respaldo' }, 'medium', 'cactus'), /Respaldo/);
+  assert.match(
+    cameraPhotoComment({ status: 'uncertain', message: 'Respaldo' }, 'medium', 'cactus'),
+    /Respaldo/,
+  );
 });
