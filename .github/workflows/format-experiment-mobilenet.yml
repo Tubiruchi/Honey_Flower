@@ -1,0 +1,33 @@
+name: Format isolated MobileNet experiment
+
+on:
+  push:
+    branches: [experiment/mobilenet-drinking-camera]
+
+permissions:
+  contents: write
+
+jobs:
+  format-experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install formatter
+        run: npm ci
+      - name: Format touched frontend files
+        run: |
+          npm exec -- prettier --write             apps/mobile/src/features/water/drinkingDecision.ts             apps/mobile/src/features/water/mobileNetDrinking.ts             apps/mobile/src/features/water/WaterScreen.tsx             apps/mobile/tests/local-mobilenet-drinking.test.mjs
+      - name: Commit formatted code to isolated branch only
+        run: |
+          if ! git diff --quiet -- apps/mobile/src/features/water/drinkingDecision.ts apps/mobile/src/features/water/mobileNetDrinking.ts apps/mobile/src/features/water/WaterScreen.tsx apps/mobile/tests/local-mobilenet-drinking.test.mjs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apps/mobile/src/features/water/drinkingDecision.ts apps/mobile/src/features/water/mobileNetDrinking.ts apps/mobile/src/features/water/WaterScreen.tsx apps/mobile/tests/local-mobilenet-drinking.test.mjs
+            git commit -m "style(experiment): apply repository Prettier rules"
+            git push origin HEAD:experiment/mobilenet-drinking-camera
+          fi
