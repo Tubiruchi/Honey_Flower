@@ -27,8 +27,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Local-only, one-frame MobileNetV2 inference for the SI/NO drinking-action head.
- * No image, path or model score is persisted or uploaded. The second liquid head is unused.
+ * Local-only, one-frame MobileNetV2 inference for action and liquid-class heads.
+ * No image, path or model score is persisted or uploaded.
  */
 @CapacitorPlugin(name = "WaterDrinkingMobileNet")
 public class WaterDrinkingMobileNetPlugin extends Plugin {
@@ -76,26 +76,17 @@ public class WaterDrinkingMobileNetPlugin extends Plugin {
                         environment, input, new long[] {1, 3, SIDE, SIDE});
                      OrtSession.Result result = active.run(
                         Collections.singletonMap("image", tensor),
-                        Collections.singleton("accion_logits"))) {
-                    Optional<OnnxValue> output = result.get("accion_logits");
-                    if (!output.isPresent() || !(output.get() instanceof OnnxTensor)) {
-                        throw new IOException("Falta salida accion_logits");
-                    }
-                    Object value = ((OnnxTensor) output.get()).getValue();
-                    if (!(value instanceof float[][])) throw new IOException("Forma inesperada");
-                    float[][] logits = (float[][]) value;
-                    if (logits.length != 1 || logits[0].length != 2 ||
-                            !Float.isFinite(logits[0][0]) || !Float.isFinite(logits[0][1])) {
-                        throw new IOException("Logits inválidos");
-                    }
-                    double max = Math.max(logits[0][0], logits[0][1]);
-                    double yesExp = Math.exp(logits[0][0] - max);
-                    double noExp = Math.exp(logits[0][1] - max);
-                    double total = yesExp + noExp;
-                    // Metadata order: accion_logits = [SI, NO]. No liquid classification.
+                        new java.util.HashSet<>(java.util.Arrays.asList(
+                            "accion_logits", "liquidos_logits")))) {
+                    // Both output heads are evaluated from the SAME photo and session.
+                    // Indices follow mobilenet_doble.json; never swap them.
+                    double[] action = softmax(result, "accion_logits", 2);
+                    double[] liquids = softmax(result, "liquidos_logits", 4);
                     call.resolve(new JSObject()
-                        .put("yes", yesExp / total)
-                        .put("no", noExp / total)
+                        .put("yes", action[0])
+                        .put("no", action[1])
+                        .put("liquids", new com.getcapacitor.JSArray(
+                            java.util.Arrays.asList(liquids[0], liquids[1], liquids[2], liquids[3])))
                         .put("model", VERSION));
                 }
             } catch (Exception error) {
@@ -105,6 +96,33 @@ public class WaterDrinkingMobileNetPlugin extends Plugin {
                 if (bitmap != null) bitmap.recycle();
             }
         });
+    }
+
+    /** Validate each ONNX output before turning logits into bounded softmax scores. */
+    private static double[] softmax(OrtSession.Result result, String key, int count)
+            throws IOException {
+        Optional<OnnxValue> output = result.get(key);
+        if (!output.isPresent() || !(output.get() instanceof OnnxTensor)) {
+            throw new IOException("Falta salida del modelo");
+        }
+        Object value = ((OnnxTensor) output.get()).getValue();
+        if (!(value instanceof float[][])) throw new IOException("Forma inesperada");
+        float[][] logits = (float[][]) value;
+        if (logits.length != 1 || logits[0].length != count)
+            throw new IOException("Dimensión inesperada");
+        double max = Double.NEGATIVE_INFINITY;
+        for (float logit : logits[0]) {
+            if (!Float.isFinite(logit)) throw new IOException("Logits inválidos");
+            max = Math.max(max, logit);
+        }
+        double[] probabilities = new double[count];
+        double sum = 0;
+        for (int i = 0; i < count; i++) {
+            probabilities[i] = Math.exp(logits[0][i] - max);
+            sum += probabilities[i];
+        }
+        for (int i = 0; i < count; i++) probabilities[i] /= sum;
+        return probabilities;
     }
 
     private synchronized OrtSession getSession() throws Exception {

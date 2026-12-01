@@ -2,7 +2,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { CapturedWaterPhoto } from '../../shared/native/waterCamera.ts';
 import { personalWaterReview } from './analysis.ts';
 import type { WaterAnalyzer, WaterAnalysis } from './analysis.ts';
-import { decideDrinking, DRINKING_ANALYZER_ID } from './drinkingDecision.ts';
+import { DRINKING_ANALYZER_ID } from './drinkingDecision.ts';
+import { classifyWaterScene } from './waterScene.ts';
 
 interface DrinkingNativeInput {
   imageBase64: string;
@@ -10,6 +11,7 @@ interface DrinkingNativeInput {
 interface DrinkingNativeResult {
   yes: number;
   no: number;
+  liquids: number[];
   model: string;
 }
 interface DrinkingNativePlugin {
@@ -66,30 +68,29 @@ export const mobileNetDrinkingAnalyzer: WaterAnalyzer = {
       const imageBase64 = await prepareDrinkingInput(photo);
       const result = await mobileNet.analyze({ imageBase64 });
       if (result.model !== DRINKING_ANALYZER_ID) throw new Error('Modelo inesperado.');
-      const decision = decideDrinking(result.yes, result.no);
-      if (decision === 'approved')
+      const decision = classifyWaterScene(result.yes, result.no, result.liquids);
+      if (decision.status === 'approved')
         return {
           status: 'approved',
           analyzer: DRINKING_ANALYZER_ID,
+          scene: decision.scene,
           message:
-            'La foto parece mostrar a una persona bebiendo agua. Confirma tú la acción y la cantidad.',
-        };
-      if (decision === 'rejected')
-        return {
-          status: 'rejected',
-          message:
-            'El modelo no identificó una escena de alguien bebiendo agua. Intenta otra fotografía.',
+            'La foto parece mostrar a una persona bebiendo. Confirma personalmente que fue agua y la cantidad.',
         };
       return {
-        status: 'uncertain',
+        status: decision.status,
+        scene: decision.scene,
         message:
-          'La imagen no es concluyente. Revisa personalmente la foto y confirma la cantidad.',
+          decision.status === 'rejected'
+            ? 'No se identificó la acción de beber agua. Toma otra fotografía.'
+            : 'El resultado necesita revisión personal. Confirma solo si bebiste agua.',
       };
     } catch {
       // A missing asset, an unsupported Android device or an ONNX error must not
       // fabricate a positive detection or discard the already captured photo.
       return {
         status: 'uncertain',
+        scene: 'model-unavailable',
         message:
           'El modelo MobileNet no está disponible. Revisa personalmente la foto y confirma la cantidad.',
       };

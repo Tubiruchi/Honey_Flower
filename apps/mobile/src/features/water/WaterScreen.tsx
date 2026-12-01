@@ -10,7 +10,6 @@ import {
   PlantPrompt,
   PlantCharacter,
   RegistrationConfirmation,
-  DetectionPlantMessage,
   DetectionApprovalBadge,
   DetectionApprovalStamp,
 } from '../../shared/components';
@@ -25,6 +24,7 @@ import { useWaterServices } from './WaterServices';
 import { takeRestoredWaterPhoto, onRestoredWaterPhoto } from './WaterRuntime';
 import './water.css';
 import { memoryStorage } from '../../shared/data/localRepository';
+import { cameraPhotoComment } from './waterCameraCopy';
 
 export function WaterRoute() {
   const local = useLocal();
@@ -136,11 +136,13 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
   const [leaving, setLeaving] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const [readyStream, setReadyStream] = useState<MediaStream | null>(null);
+  const species = speciesAt(local.state!, Math.floor(currentDay(local.state!, local.now) / 7));
+  const tone = local.state!.preferences.tone;
   const face = (
     <PlantCharacter
       view="face"
       decorative
-      species={speciesAt(local.state!, Math.floor(currentDay(local.state!, local.now) / 7))}
+      species={species}
     />
   );
   const locked = view.phase === 'saving';
@@ -216,7 +218,7 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
   const capture = view.phase === 'camera' || view.phase === 'capturing';
   return (
     <main
-      className={`water-screen ${view.photo ? 'water-screen--photo' : ''}`}
+      className={`water-screen ${capture ? 'water-screen--capture' : ''} ${view.photo ? 'water-screen--photo' : ''}`}
       aria-label={preview ? 'Prueba temporal de cámara' : 'Registro de agua con fotografía'}
     >
       <WaterBackGuard
@@ -284,12 +286,24 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
             <section className="water-review">
               {view.analysis?.status === 'approved' ? (
                 <div className="water-approved">
-                  <DetectionPlantMessage message={view.analysis.message} />
-                  <DetectionApprovalStamp />
-                  <DetectionApprovalBadge />
+                  <PlantPrompt
+                    face={face}
+                    message={cameraPhotoComment(view.analysis, tone, species)}
+                  />
+                  <div className="water-approved__badges">
+                    <DetectionApprovalStamp />
+                    <DetectionApprovalBadge />
+                  </div>
                 </div>
               ) : (
-                <PlantPrompt face={face} message="Revisa tu foto y confirma cuánto bebiste." />
+                <PlantPrompt
+                  face={face}
+                  message={
+                    view.analysis
+                      ? cameraPhotoComment(view.analysis, tone, species)
+                      : 'Revisa tu foto y confirma cuánto bebiste.'
+                  }
+                />
               )}
               <p className="water-review__caption hf-type-body-sm" role="status">
                 {view.message}
@@ -342,8 +356,10 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
               <PlantPrompt
                 face={face}
                 message={
-                  view.phase === 'expired'
-                    ? 'El día de planta cambió.'
+                  view.phase === 'rejected' && view.analysis
+                    ? cameraPhotoComment(view.analysis, tone, species)
+                    : view.phase === 'expired'
+                      ? 'El día de planta cambió.'
                     : 'Una foto de la acción de beber antes del registro.'
                 }
               />
@@ -365,7 +381,9 @@ export function WaterScreen({ preview = false }: { preview?: boolean }) {
               <p role="status">
                 {view.phase === 'expired'
                   ? 'No se añadieron registros a otro día. Regresa al inicio para comenzar de nuevo.'
-                  : view.message ||
+                  : view.phase === 'rejected'
+                    ? 'Intenta otra foto donde se vea la acción de beber agua.'
+                    : view.message ||
                     (preview
                       ? 'Abre la cámara para revisar el encuadre y cómo queda tu foto en la pantalla de confirmación. La cantidad es solo de prueba.'
                       : 'Hay un día cerrado con agua pendiente. Toma una foto donde se vea a una persona bebiendo y confirma los mL. El modelo evalúa la apariencia de la acción, pero no demuestra que hayas bebido.')}
