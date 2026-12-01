@@ -1,0 +1,29 @@
+{
+  "modelo": "MobileNetV2 imagenet1k_v2 + dos cabezas lineales entrenadas",
+  "entrada": {
+    "name": "image",
+    "shape": [1, 3, 224, 224],
+    "dtype": "float32"
+  },
+  "salidas": {
+    "accion_logits": ["SI", "NO"],
+    "liquidos_logits": [
+      "APARENTA_AGUA",
+      "LIQUIDO_NO_VISIBLE",
+      "OTRO_LIQUIDO_VISIBLE",
+      "SIN_RECIPIENTE"
+    ]
+  },
+  "preprocesado": {
+    "exif_transpose": true,
+    "tamano": [224, 224],
+    "redimension": "thumbnail sin aumentar, conservando aspecto",
+    "interpolacion": "bilinear",
+    "lienzo_rgb": [123, 116, 103],
+    "centrado": true,
+    "orden": "NCHW RGB",
+    "escala": "píxeles / 255",
+    "media": [0.485, 0.456, 0.406],
+    "desviacion": [0.229, 0.224, 0.225]
+  }
+}

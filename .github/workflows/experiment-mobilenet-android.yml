@@ -1,0 +1,40 @@
+name: MobileNet Android (rama aislada)
+
+on:
+  push:
+    branches: [experiment/mobilenet-drinking-camera]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Dependencies and frontend compilation
+        run: |
+          npm ci
+          npm run build
+      - name: Synchronize Capacitor
+        run: npm run android:sync --workspace @honeyflower/mobile
+      - name: Compile Android native bridge
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Note
+        run: |
+          echo "This CI compiles the bridge but does not bundle the user model asset."
+          echo "Install the verified ONNX model with scripts/install-drinking-model.mjs for device inference."
